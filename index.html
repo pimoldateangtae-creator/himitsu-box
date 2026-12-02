@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Himitsu Box — ひみつ箱</title>
+  <style>
+    :root {
+      --bg: #fffaf9;
+      --card: #ffffff;
+      --pink: #ffd6e5;
+      --pink-deep: #e87ea1;
+      --green: #d8f3dc;
+      --green-deep: #40916c;
+      --text: #3b3538;
+      --muted: #8a7f85;
+      --border: #f2e4e9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, rgba(232,126,161,0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(64,145,108,0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 440px;
+    }
+    .nav {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .nav button {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav button.active {
+      background: var(--pink);
+      border-color: var(--pink-deep);
+    }
+    .box {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(232,126,161,0.1);
+    }
+    .badge {
+      display: inline-block;
+      background: var(--green);
+      color: var(--green-deep);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    p.sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    textarea, input {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      background: #fffdfd;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .row { display: flex; gap: 8px; }
+    button.primary {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 16px;
+      background: var(--pink-deep);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.secondary {
+      padding: 10px 14px;
+      border: 1.5px solid var(--green-deep);
+      border-radius: 14px;
+      background: var(--green);
+      color: var(--green-deep);
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .msg-card {
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      margin-top: 12px;
+      background: #fffafc;
+    }
+    .msg-time { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .toast {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--green);
+      color: var(--green-deep);
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="nav">
+      <button id="tabSend" class="active" onclick="switchTab('send')">🌸 ส่งข้อความลับ</button>
+      <button id="tabInbox" onclick="switchTab('inbox')">🍵 กล่องข้อความ (<span id="count">0</span>)</button>
+    </div>
+
+    <div id="viewSend" class="box">
+      <div class="badge">ひみつ箱 • JAPANESE MINIMAL</div>
+      <h1>ส่งข้อความลับถึงฉัน</h1>
+      <p class="sub">พิมพ์อะไรก็ได้แบบไม่ระบุตัวตน หวานๆ กวนๆ หรือคำถามน่ารักๆ ได้หมดเลย</p>
+      <div class="row" style="margin-bottom: 10px;">
+        <button class="secondary" type="button" onclick="randomPrompt()">🎲 สุ่มคำถาม</button>
+      </div>
+      <textarea id="msgInput" placeholder="พิมพ์ข้อความลับตรงนี้..."></textarea>
+      <button class="primary" onclick="sendMsg()">ส่งซองจดหมายลับ 💌</button>
+      <div id="toast" class="toast">ส่งข้อความเรียบร้อยแล้ว!</div>
+    </div>
+
+    <div id="viewInbox" class="box hidden">
+      <div class="badge">INBOX • เครื่องนี้</div>
+      <h1>กล่องข้อความลับ</h1>
+      <p class="sub">ข้อความที่บันทึกไว้ในเบราว์เซอร์ของอุปกรณ์นี้</p>
+      <div id="msgList"></div>
+    </div>
+  </div>
+
+  <script>
+    const prompts = [
+      "ช่วงนี้ชอบกินอะไรเป็นพิเศษมั้ย?",
+      "ถ้าวาร์ปไปญี่ปุ่นได้ 1 วัน อยากไปเมืองไหน?",
+      "มีเรื่องอะไรอยากบ่นแต่ยังไม่ได้เล่าให้ใครฟังบ้าง?",
+      "เพลงไหนที่ฟังซ้ำบ่อยสุดช่วงนี้?"
+    ];
+    const STORAGE_KEY = "himitsu_box_msgs_v1";
+
+    function getMsgs() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function saveMsgs(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      renderMsgs();
+    }
+
+    function randomPrompt() {
+      const pick = prompts[Math.floor(Math.random() * prompts.length)];
+      document.getElementById("msgInput").value = pick;
+    }
+
+    function sendMsg() {
+      const input = document.getElementById("msgInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const list = getMsgs();
+      list.unshift({ text, time: new Date().toLocaleString("th-TH") });
+      saveMsgs(list);
+      input.value = "";
+      const toast = document.getElementById("toast");
+      toast.style.display = "block";
+      setTimeout(() => { toast.style.display = "none"; }, 2500);
+    }
+
+    function renderMsgs() {
+      const list = getMsgs();
+      document.getElementById("count").textContent = list.length;
+      const container = document.getElementById("msgList");
+      if (!list.length) {
+        container.innerHTML = '<p class="sub">ยังไม่มีข้อความในกล่องนี้ครับ</p>';
+        return;
+      }
+      container.innerHTML = list.map(m =>
+        `<div class="msg-card"><div>${escapeHtml(m.text)}</div><div class="msg-time">${escapeHtml(m.time)}</div></div>`
+      ).join("");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function switchTab(tab) {
+      const isSend = tab === "send";
+      document.getElementById("viewSend").classList.toggle("hidden", !isSend);
+      document.getElementById("viewInbox").classList.toggle("hidden", isSend);
+      document.getElementById("tabSend").classList.toggle("active", isSend);
+      document.getElementById("tabInbox").classList.toggle("active", !isSend);
+      if (!isSend) renderMsgs();
+    }
+
+    renderMsgs();
+  </script>
+</body>
+</html>
